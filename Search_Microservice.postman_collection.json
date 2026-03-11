@@ -1,0 +1,205 @@
+{
+	"info": {
+		"_postman_id": "76652e89-1f22-494b-9721-a1e12738f654",
+		"name": "Distributed Search Microservice",
+		"description": "API endpoints for the distributed document search and indexing service.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/health",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"health"
+					]
+				},
+				"description": "Check the health status of all backing services (Postgres, Redis, Elasticsearch, Kafka)."
+			},
+			"response": []
+		},
+		{
+			"name": "Upload Document",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Tenant-ID",
+						"value": "{{tenant_id}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "title",
+							"value": "Project X Launch Plan",
+							"type": "text"
+						},
+						{
+							"key": "file",
+							"type": "file",
+							"src": ""
+						},
+						{
+							"key": "tags",
+							"value": "secret,launch,ai",
+							"type": "text"
+						},
+						{
+							"key": "metadata",
+							"value": "{\"author\": \"Antigravity\"}",
+							"type": "text"
+						}
+					]
+				},
+				"url": {
+					"raw": "{{base_url}}/documents",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"documents"
+					]
+				},
+				"description": "Upload a new document using multipart/form-data. This triggers the asynchronous indexing pipeline."
+			},
+			"response": []
+		},
+		{
+			"name": "Search Documents",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Tenant-ID",
+						"value": "{{tenant_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/search?q=secret&tenant={{tenant_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"search"
+					],
+					"query": [
+						{
+							"key": "q",
+							"value": "secret"
+						},
+						{
+							"key": "tenant",
+							"value": "{{tenant_id}}"
+						}
+					]
+				},
+				"description": "Search for documents based on content. Uses Elasticsearch with tenant isolation."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Document Metadata",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Tenant-ID",
+						"value": "{{tenant_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/documents/:id",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"documents",
+						":id"
+					],
+					"variable": [
+						{
+							"key": "id",
+							"value": "REPLACE_WITH_DOC_ID"
+						}
+					]
+				},
+				"description": "Fetch a single document's metadata from Postgres and a download URL (simulated local path)."
+			},
+			"response": []
+		},
+		{
+			"name": "Delete Document",
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "X-Tenant-ID",
+						"value": "{{tenant_id}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/documents/:id",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"documents",
+						":id"
+					],
+					"variable": [
+						{
+							"key": "id",
+							"value": "REPLACE_WITH_DOC_ID"
+						}
+					]
+				},
+				"description": "Remove a document from the system (Postgres source of truth)."
+			},
+			"response": []
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "tenant_id",
+			"value": "550e8400-e29b-41d4-a716-446655440000",
+			"type": "string"
+		}
+	]
+}

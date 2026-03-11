@@ -1,0 +1,177 @@
+openapi: 3.0.0
+info:
+  title: Distributed Document Search Service
+  description: API for a multi-tenant document storage and search microservice with asynchronous processing and RLS.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+components:
+  parameters:
+    TenantId:
+      name: X-Tenant-ID
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Valid UUID representing the tenant for isolation.
+
+  schemas:
+    DocumentUpload:
+      type: object
+      required:
+        - title
+        - file
+      properties:
+        title:
+          type: string
+          example: "Project X Launch Plan"
+        file:
+          type: string
+          format: binary
+          description: The document file to upload (e.g. .txt, .pdf, .docx).
+        tags:
+          type: string
+          description: Comma-separated tags (e.g. "secret,launch").
+        metadata:
+          type: string
+          description: JSON string of additional metadata.
+
+    DocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    SearchHit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        snippet:
+          type: string
+        score:
+          type: number
+
+    SearchResponse:
+      type: object
+      properties:
+        query:
+          type: string
+        total:
+          type: integer
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchHit'
+        durationMs:
+          type: integer
+
+paths:
+  /health:
+    get:
+      summary: Health Check
+      description: Returns the status of backing services (Postgres, Elasticsearch, Redis, Kafka).
+      responses:
+        '200':
+          description: All services are up.
+        '503':
+          description: One or more services are degraded.
+
+  /documents:
+    post:
+      summary: Upload Document
+      description: Uploads a document and triggers the asynchronous indexing pipeline.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentUpload'
+      responses:
+        '201':
+          description: Document accepted for processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '400':
+          description: Bad request (missing fields).
+        '500':
+          description: Internal server error.
+
+  /search:
+    get:
+      summary: Search Documents
+      description: Per-tenant search using Elasticsearch. Results are cached in Redis and In-Memory.
+      parameters:
+        - name: X-Tenant-ID
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: tenant
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Alternative to X-Tenant-ID header.
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The search query string.
+      responses:
+        '200':
+          description: Search results.
+          headers:
+            X-Cache:
+              schema:
+                type: string
+              description: Cache hit source (HIT or MISS).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+
+  /documents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/TenantId'
+    get:
+      summary: Get Document Metadata
+      description: Fetched from the Source of Truth (Postgres).
+      responses:
+        '200':
+          description: Document metadata and simulated storage URL.
+        '404':
+          description: Document not found or access denied by RLS.
+    delete:
+      summary: Delete Document
+      description: Removes the document from the relational store.
+      responses:
+        '204':
+          description: Successfully deleted.
+        '404':
+          description: Not found.
